@@ -1,0 +1,38 @@
+name: Controles
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integratie:
+    name: Tests en JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Testgereedschap installeren
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Tests draaien
+        run: python -m pytest tests/ -v
+
+      - name: JSON-bestanden controleren
+        # Een tikfout in manifest.json of een vertaling maakt de integratie
+        # onlaadbaar in Home Assistant, en dat merk je anders pas daar.
+        run: |
+          for bestand in custom_components/laadkosten/*.json \
+                         custom_components/laadkosten/translations/*.json \
+                         hacs.json; do
+            python -c "import json,sys; json.load(open(sys.argv[1]))" "$bestand"
+            echo "in orde: $bestand"
+          done

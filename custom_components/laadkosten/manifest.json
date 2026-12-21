@@ -1,0 +1,13 @@
+{
+  "domain": "laadkosten",
+  "name": "Laadkosten rapportage",
+  "codeowners": ["@janfestjens"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/Make-IT-So-Agency/ha-laadkosten",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Make-IT-So-Agency/ha-laadkosten/issues",
+  "requirements": [],
+  "version": "1.1.0"
+}

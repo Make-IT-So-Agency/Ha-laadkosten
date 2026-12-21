@@ -1,0 +1,58 @@
+name: Release maken
+
+# Home Assistant biedt een update aan zodra er een nieuwe release staat.
+# Verhoog dus "version" in custom_components/laadkosten/manifest.json, en na
+# het samenvoegen in main maakt deze workflow de release v<versie> aan.
+# Bestaat die release al, dan gebeurt er niets.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "custom_components/laadkosten/manifest.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release voor de versie in manifest.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Eerst de tests
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pytest tests/ -q
+
+      - name: Versie lezen
+        id: versie
+        run: |
+          versie=$(python -c "import json; print(json.load(open('custom_components/laadkosten/manifest.json'))['version'])")
+          if ! printf '%s' "$versie" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::De versie '$versie' is geen x.y.z"
+            exit 1
+          fi
+          echo "tag=v$versie" >> "$GITHUB_OUTPUT"
+          echo "Versie $versie"
+
+      - name: Release aanmaken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.versie.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG bestaat al, niets te doen."
+            exit 0
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          echo "Release $TAG aangemaakt."
